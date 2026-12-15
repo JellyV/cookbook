@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cookbook</title>
+<meta name="claude:search" content="A personal cookbook app for a phone. Browse recipes by section, search by title or ingredient, star favorites, and read large numbered steps with amounts, temperatures and times highlighted inside each step. Add, edit, reorder, duplicate, move and delete recipes, manage sections, and export or restore a JSON backup. Green, butter yellow and tomato on a warm paper background.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2EFE6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Cookbook">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2EFE6; --card:#FFFDF8; --ink:#1F2A24; --muted:#5A645D; --line:#E2DDCF;
+  --green:#1F5A41; --green-press:#17452F; --green-tint:#DFEBE2;
+  --butter:#FFE08A; --butter-tint:#FFF3CC;
+  --tomato:#B93A25; --tomato-tint:#FBE3DC;
+  --blue:#1D5873; --blue-tint:#DCEAF0;
+  --danger:#A32B2B;
+  --shadow:0 6px 20px rgba(60,70,40,.08);
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --ui:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --display:"Fraunces",Georgia,"Times New Roman",serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:17px;line-height:1.4;overscroll-behavior-y:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+[hidden]{display:none!important}
+input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+#app{max-width:560px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:calc(var(--sat) + 18px) 18px calc(var(--sab) + 176px)}
+.fade{animation:up .3s ease-out both}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fade,.sheet,.toast{animation:none!important}*{transition:none!important}}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1.big{font-family:var(--display);font-weight:800;font-size:38px;line-height:1.05;letter-spacing:-.02em;margin:4px 0 0}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+.mark{width:52px;height:52px;border-radius:16px;background:var(--green);display:grid;place-items:center;flex:none;box-shadow:var(--shadow)}
+.search{position:relative;margin-bottom:12px}
+.search input{width:100%;height:52px;border-radius:26px;border:1.5px solid var(--line);background:var(--card);padding:0 46px 0 46px;font-size:17px;outline:none}
+.search input:focus{border-color:var(--green)}
+.search svg{position:absolute;left:16px;top:16px;color:var(--muted)}
+.search .clear{position:absolute;right:4px;top:4px;width:44px;height:44px;border-radius:22px;color:var(--muted);display:grid;place-items:center}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -18px 6px;padding:2px 18px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:44px;padding:0 18px;border-radius:22px;background:var(--card);border:1.5px solid var(--line);font-weight:700;font-size:15px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;margin:22px 4px 10px}
+.sec-h span:last-child{font-size:13px;font-weight:700;color:var(--muted)}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.row{display:flex;align-items:center;gap:6px;min-height:72px;padding:6px 6px 6px 18px;border-top:1px solid var(--line);transition:transform .12s}
+.row:first-child{border-top:0}
+.row:active{transform:scale(.985)}
+.row .main{flex:1;min-width:0;padding:10px 0;text-align:left}
+.row .t{font-weight:700;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.row .m{font-size:14px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.row .m b{color:var(--ink);font-weight:700;background:linear-gradient(transparent 55%,var(--butter) 55%)}
+.tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:var(--butter-tint);color:#6B4E00;border-radius:8px;padding:3px 7px;margin-left:6px;vertical-align:2px}
+.ib{width:48px;height:48px;border-radius:24px;display:grid;place-items:center;flex:none;color:var(--muted);transition:transform .12s,background .15s}
+.ib:active{transform:scale(.9);background:var(--green-tint)}
+.ib.star.on{color:#D99A00}
+.ib.star.on svg{fill:#FFCB45}
+.ib[disabled]{opacity:.3}
+.empty{text-align:center;padding:34px 22px;color:var(--muted);font-size:16px}
+.empty b{display:block;color:var(--ink);font-family:var(--display);font-size:22px;font-weight:700;margin-bottom:6px}
+.empty .btn{margin-top:16px}
+.btn{height:52px;padding:0 24px;border-radius:26px;font-weight:700;font-size:17px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,background .15s}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--green);color:#fff}
+.btn.pri:active{background:var(--green-press)}
+.btn.ton{background:var(--green-tint);color:var(--green)}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.dan{background:var(--danger);color:#fff}
+.btn.full{width:100%}
+.fab{position:fixed;right:max(18px,calc(50vw - 262px));bottom:calc(var(--sab) + 96px);z-index:5;box-shadow:0 10px 24px rgba(31,90,65,.32)}
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 14px);width:min(calc(100vw - 32px),528px);height:66px;border-radius:33px;background:rgba(255,253,248,.86);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 8px 28px rgba(40,50,30,.16);display:flex;z-index:6;padding:6px}
+.tab{flex:1;border-radius:27px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--muted)}
+.tab.on{background:var(--green-tint);color:var(--green)}
+/* recipe */
+.rv .pillrow{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.pill{font-size:14px;font-weight:700;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:7px 12px}
+.pill small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:800}
+h1.rt{font-family:var(--display);font-weight:800;font-size:34px;line-height:1.08;letter-spacing:-.02em;margin:8px 0 0;overflow-wrap:anywhere}
+.review{background:var(--butter-tint);border-radius:18px;padding:14px 16px;margin-top:16px;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.review .eyebrow{color:#6B4E00;margin-bottom:4px}
+.hint{font-size:14px;color:var(--muted);margin:18px 4px 6px;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+.hint button{font-weight:700;color:var(--green);height:44px;padding:0 6px}
+ol.steps{list-style:none;margin:0;padding:0}
+.part{font-family:var(--display);font-weight:700;font-size:23px;margin:26px 4px 10px;display:flex;align-items:center;gap:10px}
+.part:first-child{margin-top:8px}
+.part::after{content:"";flex:1;height:2px;background:var(--line);border-radius:2px}
+.step{display:flex;gap:14px;background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:18px 18px 18px 14px;margin-bottom:12px;cursor:pointer;transition:opacity .2s,transform .12s}
+.step:active{transform:scale(.99)}
+.num{flex:none;width:38px;height:38px;border-radius:19px;background:var(--green-tint);color:var(--green);font-weight:800;font-size:17px;display:grid;place-items:center}
+.step .tx{font-size:20px;line-height:1.5;font-weight:500;flex:1;min-width:0;overflow-wrap:anywhere;padding-top:3px}
+.step.done{opacity:.45;box-shadow:none}
+.step.done .num{background:var(--green);color:#fff}
+.q{font-weight:800;background:linear-gradient(transparent 58%,var(--butter) 58%);padding:0 1px}
+.tp{font-weight:800;color:var(--tomato);background:var(--tomato-tint);border-radius:7px;padding:1px 4px;white-space:nowrap}
+.tm{font-weight:800;color:var(--blue);background:var(--blue-tint);border-radius:7px;padding:1px 4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.notes{margin-top:22px;padding:16px 18px;font-size:17px;white-space:pre-wrap;overflow-wrap:anywhere}
+.notes .eyebrow{margin-bottom:6px}
+.src{display:inline-flex;align-items:center;gap:6px;margin:18px 4px 0;min-height:44px;font-weight:700;color:var(--green);text-decoration:none;font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:13px;color:var(--muted);margin:14px 4px 0}
+.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 14px);width:min(calc(100vw - 32px),528px);height:66px;border-radius:33px;background:rgba(255,253,248,.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 8px 28px rgba(40,50,30,.16);display:flex;align-items:center;gap:6px;z-index:6;padding:7px}
+.bar .ib{width:52px;height:52px;border-radius:26px;color:var(--ink)}
+.bar .btn{flex:1}
+/* editor */
+.ed label{display:block;margin-top:16px}
+.ed label>span{display:block;margin:0 4px 6px}
+.in{width:100%;min-height:52px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);padding:13px 14px;outline:none;font-size:17px}
+textarea.in{resize:none;line-height:1.45;display:block;overflow:hidden}
+.in:focus{border-color:var(--green)}
+select.in{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235A645D' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:40px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.g3 label{min-width:0}
+.sub{font-size:14px;color:var(--muted);margin:4px 4px 10px}
+.erow{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:8px 10px 10px;margin-bottom:10px}
+.erow.h{background:var(--green-tint);box-shadow:none}
+.erow .top{display:flex;align-items:center;gap:2px;margin-bottom:6px}
+.erow .top .lab{flex:1;font-weight:800;padding-left:4px;display:flex;align-items:center;gap:8px}
+.erow .top .num{width:32px;height:32px;font-size:15px}
+.erow .ib{width:44px;height:44px}
+.erow .ib.bold{font-weight:800;font-size:18px;color:var(--ink)}
+.erow .in{border-radius:12px;min-height:48px;background:#fff}
+.addrow{display:flex;gap:10px;margin:4px 0 6px}
+.addrow .btn{flex:1;padding:0 10px}
+/* organize */
+.orow{display:flex;align-items:center;min-height:64px;padding:4px 4px 4px 18px;border-top:1px solid var(--line)}
+.orow:first-child{border-top:0}
+.orow .main{flex:1;min-width:0}
+.orow .t{font-weight:700;font-size:17px;overflow-wrap:anywhere}
+.orow .m{font-size:13px;color:var(--muted)}
+.orow .ib{width:44px;height:44px}
+.pad{padding:16px 18px}
+.pad p{margin:0 0 12px;font-size:15px;color:var(--muted)}
+.pad .btn+.btn{margin-top:10px}
+/* sheet + toast */
+.scrim{position:fixed;inset:0;background:rgba(20,28,22,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:10px 18px calc(var(--sab) + 18px);max-height:88vh;overflow:auto;animation:sh .28s ease-out both}
+@keyframes sh{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.sheet h2{font-family:var(--display);font-size:24px;font-weight:700;margin:0 0 6px;overflow-wrap:anywhere}
+.sheet p{margin:0 0 14px;color:var(--muted);font-size:16px}
+.sheet .btn{margin-top:10px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:0 16px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;font-weight:700;margin-top:8px;text-align:left}
+.opt.on{border-color:var(--green);background:var(--green-tint);color:var(--green)}
+.opt.dan{color:var(--danger)}
+.opt svg{flex:none}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 14px);background:var(--ink);color:#fff;font-weight:600;font-size:15px;padding:12px 18px;border-radius:22px;z-index:30;max-width:calc(100vw - 40px);text-align:center;animation:td .25s ease-out both}
+@keyframes td{from{opacity:0;margin-top:-10px}to{opacity:1;margin-top:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+<script>
+"use strict";
+/* ---------- Seed recipes, imported from Notion (Cooking page) ---------- */
+var N='https://app.notion.com/p/';
+var SEED_SECTIONS=[{id:'sec-meals',name:'Meals'},{id:'sec-desserts',name:'Desserts'},{id:'sec-creami',name:'Ninja CREAMi',creami:true}];
+var CREAMI_PARTS=['Preparing the Base','Freezing','Spinning','Mix-ins'];
+var SEEDS=[
+{key:'37f31e96788d8012b14cd0ffc0d7f569',section:'sec-meals',title:'Mediterranean Chicken Salad',yield:'2 large dinner portions',prep:'',cook:'',
+ notes:'Dressing keeps 3 to 4 days refrigerated in a sealed container. Stir before serving.',
+ review:'Notion gives no air fryer time for the chicken, only the pull temperature.\nNotion does not say how much of the dressing goes on one salad.\nThe seasoning batch is for 1.5 kg raw chicken. The salad uses 800 g cooked.\nConverted from grams: chicken 1.5 kg and 800 g, cucumber 300-400 g, sun-dried tomatoes 30-60 g, greens 150-250 g.',
+ items:[['h','Chicken (batch)'],
+ ['s','Flatten **3⅓ lb chicken breasts** to an even thickness.'],
+ ['s','Mix **2 tbsp paprika**, **1 to 2 tsp chili powder**, **2 tsp garlic powder**, **2 tsp onion powder**, **2 tsp black pepper**, **1 tsp oregano**, **1 tsp thyme**, and **2 tbsp kosher salt** (or **1 tbsp table salt**).'],
+ ['s','Rub the chicken with **2 tbsp olive oil**, then coat it with the seasoning.'],
+ ['s','Air fry at **375°F**. Flip halfway.'],
+ ['s','Pull when the thickest part reaches **160 to 162°F**, then rest **5 to 10 minutes**.'],
+ ['h','Dressing'],
+ ['s','Whisk **1 cup plain Greek yogurt**, **2 tsp Dijon mustard**, **1 tsp balsamic vinegar**, **2 tsp fresh lemon juice**, **2 tsp olive oil**, **1 tsp garlic powder**, **1 tsp dried oregano**, **1 tsp salt**, **½ tsp black pepper**, and **1 tsp honey** (optional but highly recommended) until smooth.'],
+ ['s','Taste and adjust. More lemon for brighter, more balsamic for richer, more salt if the flavors seem muted.'],
+ ['s','Refrigerate for **at least 15 minutes** if possible.'],
+ ['h','Salad'],
+ ['s','Slice **1¾ lb cooked chicken breast** (28 oz).'],
+ ['s','Chop **1 large English cucumber** (**11 to 14 oz**), **1 avocado**, and **1 to 2 oz sun-dried tomatoes**. Thinly slice **¼ to ½ red onion**.'],
+ ['s','Toss with **5 to 9 oz mixed greens** and the dressing.'],
+ ['s','Optional upgrades: feta cheese, Kalamata olives, fresh parsley, fresh basil.']]},
+{key:'37f31e96788d8065aef4e14b75260cb4',section:'sec-meals',title:'Fish Salad Dressing',yield:'Dresses 1 large fish salad',prep:'',cook:'',notes:'',
+ review:'Notion only has the dressing. The fish and salad steps are not written down yet.',
+ items:[
+ ['s','Whisk **¾ cup Greek yogurt**, **1½ tsp Dijon or spicy mustard**, **1 tbsp vinegar** (red wine, white wine, or apple cider), and **1 tsp Frank\'s RedHot** in a bowl.'],
+ ['s','Stir in **½ tsp garlic powder**, **½ tsp onion powder**, **½ tsp paprika**, **¼ tsp black pepper**, and **¼ tsp salt**. Taste and adjust the salt.'],
+ ['s','Optional: **1 tsp olive oil** for a richer mouthfeel (+40 cal), a tiny pinch of cayenne for more heat, or **½ tsp dried dill** if you have it.']]},
+{key:'37f31e96788d80f9b2d0d153ab491cb4',section:'sec-desserts',title:'Banana Bread (5 banana version)',yield:'1 loaf',prep:'',cook:'50 to 60 min',
+ notes:'Protein powder: Orgain, 2 scoops (1 serving).\nVanilla: extract, 1 tsp, optional.\nSweetener: ½ cup of a 1:1 sugar replacement.\nYour loaf took longer than expected, so the bake times here are the longer ones.',
+ review:'',
+ items:[['h','Prep'],
+ ['s','Preheat the oven to **325°F**. Lightly grease your ceramic baking dish.'],
+ ['h','Mix'],
+ ['s','Mash **5 very ripe bananas** until mostly smooth.'],
+ ['s','Whisk in **3 large eggs**.'],
+ ['s','Mix in **½ cup sweetener** (1:1 sugar replacement) and **1 tsp vanilla extract** (optional).'],
+ ['s','Add **1 cup all-purpose flour**, **2 scoops Orgain protein powder**, **1 tsp baking soda**, and **½ tsp salt**. Stir just until combined.'],
+ ['s','Fold in **2 to 4 tbsp semisweet chocolate chips**. The batter should be thick but pourable.'],
+ ['h','Bake'],
+ ['s','Pour into the dish and bake at **325°F**. Do not check before **45 minutes**.'],
+ ['s','Check at **45 minutes**, **50 minutes**, and **55 minutes**. It is done when the center springs back lightly, a toothpick comes out with moist crumbs, and there is no wet batter.'],
+ ['s','Expect **50 to 60 minutes** total. The extra banana adds moisture, so it often lands closer to **55 to 60 minutes**.'],
+ ['h','Cool'],
+ ['s','Remove from the oven and leave it in the dish. Cool for **at least 1 hour** before slicing. For the best texture, wait **2 to 3 hours**.']]},
+{key:'39731e96788d808e8da7c323745415b8',section:'sec-meals',title:'Steamed Egg Sandwich Sauce',yield:'1 sandwich',prep:'',cook:'',
+ notes:'Creamy, slightly spicy, tangy. Pairs well with the steamed egg, cream cheese, and turkey.\nAbout 30 to 40 calories for the whole sauce.',review:'',
+ items:[
+ ['s','Mix **1 tbsp nonfat Greek yogurt**, **½ tsp Sriracha**, **½ tsp Dijon mustard**, a **small pinch garlic powder**, a **small pinch black pepper**, and a **tiny pinch salt** (optional).'],
+ ['s','Spread it on both slices of bread.']]},
+{key:'38b31e96788d80e1b6eaec4f9c8a2501',section:'sec-meals',title:'Air Fryer Shrimp with Sweet-Spicy Garlic Glaze',yield:'12 shrimp',prep:'',cook:'8 to 10 min',
+ notes:'Glaze is about 55 to 65 calories total. Sodium is much lower than 2 to 3 tbsp of soy sauce, because half is replaced with broth.',review:'',
+ items:[['h','Shrimp'],
+ ['s','If frozen, thaw **12 medium-large shrimp** (peeled and deveined) in cold water for **10 to 15 minutes**.'],
+ ['s','Pat them very dry with paper towels.'],
+ ['s','Toss with **1 tsp olive oil** (or cooking spray), **1 tsp garlic powder**, **1 tsp smoked paprika** (or regular paprika), **½ tsp black pepper**, and **¼ to ½ tsp salt**. Skip the salt if the glaze uses regular soy sauce.'],
+ ['s','Air fry at **400°F** for **8 to 10 minutes**, shaking the basket halfway through.'],
+ ['s','They are done when pink, opaque, and curled into a loose "C". A tight "O" usually means overcooked.'],
+ ['h','Sweet-Spicy Garlic Glaze'],
+ ['s','Whisk **1 tbsp soy sauce**, **1 tbsp low-sodium chicken broth**, **1 tbsp gochujang** (or **1 tbsp sriracha** for thinner and spicier), **2 tsp honey**, **1 tbsp lemon or lime juice**, **1 tsp garlic powder** (or **2 fresh cloves**, minced), and **¼ tsp black pepper**. Optional: a pinch of red pepper flakes.'],
+ ['s','Simmer in a small pan for **2 to 3 minutes** until slightly thickened. Optional but recommended.'],
+ ['s','Toss the hot shrimp in the sauce. Spoon any extra over your rice.']]},
+{key:'39831e96788d802b9dccd27b57fc1004',section:'sec-meals',title:'Greek Yogurt Ranch Dip',yield:'About 1¼ cups',prep:'',cook:'',notes:'',
+ review:'Notion says "P1/2 tsp salt". I read that as ½ tsp salt.',
+ items:[
+ ['s','Whisk **1 cup plain Greek yogurt**, **2 tbsp mayonnaise**, and **1 tbsp milk** until smooth.'],
+ ['s','Whisk in **1 tsp garlic powder**, **1 tsp onion powder**, **1 tsp dried dill**, **1 tsp dried parsley**, **½ tsp salt**, **¼ tsp black pepper**, and **2 tsp lemon juice** (or white vinegar).'],
+ ['s','Optional: a tiny drizzle or quick spray of olive oil for richness.'],
+ ['s','Too thick? Add up to **1 tbsp more milk**, for **2 tbsp total**.'],
+ ['s','Refrigerate for **10 to 15 minutes** to let the flavors meld.'],
+ ['s','Taste and adjust. More salt if needed, a splash more milk if it is too thick, a little more lemon juice for extra tang.']]},
+{key:'3d531e96788d8080a8e3cc63bccfa4e1',section:'sec-meals',title:'ნიგვზიანი სალათა (Walnut Salad Dressing)',yield:'',prep:'',cook:'',notes:'',
+ review:'Translated from your Georgian note.\n"1/2 ძმარი" has no unit. I assumed ½ tbsp vinegar.\nSalt, hot pepper, and basil are "a little" in the note, with no amounts.\nThe note has the walnut dressing only, not the vegetables.',
+ items:[
+ ['s','Blend the walnuts until ground.'],
+ ['s','Scoop **2 to 2½ tbsp ground walnuts** into a separate bowl.'],
+ ['s','Add **1 tbsp water**, **½ tbsp vinegar**, a little salt, a little hot red pepper, and a little basil. Mix.']]},
+{key:'3f631e96788d80b3a09af9e139b2f4a5',section:'sec-meals',title:'Sweet Potato & Ground Beef/Turkey',yield:'2 meat portions, 1 sweet potato per meal',prep:'',cook:'About 25 min',
+ notes:'Ground beef may need excess fat drained. Ground turkey usually does not, and it dries out faster, so avoid overcooking it.',review:'',
+ items:[['h','Sweet potato'],
+ ['s','Wash **1 medium sweet potato** and poke it **6 to 8 times** with a fork around the top, bottom, and sides.'],
+ ['s','Microwave on HIGH for **7 minutes**, flip it, then microwave for **another 7 minutes**. If the center is still firm, go **1 to 2 more minutes**.'],
+ ['s','Cut it open and mash the inside with a fork, leaving the skin underneath.'],
+ ['h','Meat'],
+ ['s','Heat a skillet over medium-high heat and add **1 lb ground beef or ground turkey**.'],
+ ['s','Cook for **8 to 10 minutes**, breaking it apart as it cooks.'],
+ ['s','Once mostly cooked, add **½ tsp onion powder**, **½ tsp paprika**, **¼ tsp garlic powder**, **½ tsp salt**, and **¼ tsp black pepper**.'],
+ ['s','Cook until fully done with no pink remaining.'],
+ ['h','Assemble 1 meal'],
+ ['s','Spoon **half of the cooked meat** over **1 mashed sweet potato**, then add **¼ cup shredded mozzarella**. Or put the **¼ cup mozzarella** on the hot sweet potato first, so it melts under the meat.'],
+ ['s','Toppings, mix and match: **½ avocado**, **2 tbsp sour cream or Greek yogurt**, **¼ cup salsa or pico**, **1 to 2 tbsp chopped pickled jalapeños**, **1 to 2 tbsp fresh jalapeño**, **1 tbsp chopped fresh cilantro**, **½ diced Roma tomato**, **1 to 2 tsp lime juice**, a small pinch of Maldon finishing salt, hot sauce to taste.'],
+ ['s','Store the **remaining half of the meat** in the fridge for the second meal. Microwave a fresh sweet potato the next day.']]}
+];
+
+/* ---------- State ---------- */
+var KEY='cookbook.v1', S=null, saveOk=true;
+var ui={view:'tabs',tab:'recipes',filter:'all',q:'',rid:null,ticks:{},draft:null,orig:''};
+function uid(p){return (p||'r')+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function $(s,r){return (r||document).querySelector(s)}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function valid(s){return s&&Array.isArray(s.sections)&&s.sections.length>0&&Array.isArray(s.recipes)&&s.sections.every(function(x){return x&&typeof x.id==='string'&&typeof x.name==='string'})}
+function normalize(s){
+  var ids={};s.sections.forEach(function(x){ids[x.id]=1});
+  s.recipes=s.recipes.filter(function(r){return r&&typeof r==='object'}).map(function(r){
+    return {id:String(r.id||uid()),title:String(r.title||'Untitled'),sectionId:ids[r.sectionId]?r.sectionId:s.sections[0].id,favorite:!!r.favorite,
+      yield:String(r.yield||''),prep:String(r.prep||''),cook:String(r.cook||''),notes:String(r.notes||''),review:String(r.review||''),
+      sourceUrl:String(r.sourceUrl||''),sourceKey:String(r.sourceKey||''),
+      items:(Array.isArray(r.items)?r.items:[]).map(function(i){return {id:String(i.id||uid('i')),t:i.t==='h'?'h':'s',x:String(i.x||'')}}),
+      createdAt:r.createdAt||Date.now(),updatedAt:r.updatedAt||Date.now()};
+  });
+  s.sections=s.sections.map(function(x){var o={id:x.id,name:x.name};if(x.creami)o.creami=true;return o});
+  if(!s.imported||typeof s.imported!=='object')s.imported={};
+  s.v=1;return s;
+}
+function localWrite(){try{localStorage.setItem(KEY,JSON.stringify(S));saveOk=true}catch(e){saveOk=false}}
+function save(){S.updatedAt=Date.now();localWrite();cloudPush()}
+function load(){try{var raw=localStorage.getItem(KEY);if(raw){var s=JSON.parse(raw);if(valid(s))return normalize(s)}}catch(e){}return null}
+function fromSeed(sd){
+  var sec=S.sections.filter(function(x){return x.id===sd.section})[0]||S.sections[0];
+  return {id:uid(),title:sd.title,sectionId:sec.id,favorite:false,yield:sd.yield,prep:sd.prep,cook:sd.cook,notes:sd.notes,review:sd.review,
+    sourceUrl:N+sd.key,sourceKey:sd.key,items:sd.items.map(function(i){return {id:uid('i'),t:i[0],x:i[1]}}),createdAt:Date.now(),updatedAt:Date.now()};
+}
+/* Import rule: a Notion page that already has a copy here is never overwritten. */
+function mergeSeeds(readd){
+  var kept=0,added=0;
+  SEEDS.forEach(function(sd){
+    var has=S.recipes.some(function(r){return r.sourceKey===sd.key});
+    if(has){kept++}
+    else if(readd||!S.imported[sd.key]){S.recipes.push(fromSeed(sd));added++}
+    S.imported[sd.key]=true;
+  });
+  return {kept:kept,added:added};
+}
+function boot(){
+  S=load();
+  if(!S){S={v:1,sections:JSON.parse(JSON.stringify(SEED_SECTIONS)),recipes:[],imported:{},updatedAt:0};mergeSeeds(false);localWrite()}
+  else{var r=mergeSeeds(false);if(r.added)localWrite()}
+}
+function sec(id){return S.sections.filter(function(x){return x.id===id})[0]}
+function rec(id){return S.recipes.filter(function(x){return x.id===id})[0]}
+function inSec(id){return S.recipes.filter(function(r){return r.sectionId===id}).sort(function(a,b){return a.title.localeCompare(b.title)})}
+function plural(n,w){return n+' '+w+(n===1?'':'s')}
+
+/* ---------- Icons ---------- */
+function ic(d,s,extra){return '<svg width="'+(s||24)+'" height="'+(s||24)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" '+(extra||'')+'>'+d+'</svg>'}
+var I={
+ search:ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',20),
+ x:ic('<path d="M6 6l12 12M18 6L6 18"/>',20),
+ star:ic('<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>'),
+ book:ic('<path d="M5 4.5h10a3 3 0 013 3V20H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h10"/>'),
+ sliders:ic('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),
+ plus:ic('<path d="M12 5v14M5 12h14"/>',22),
+ back:ic('<path d="M15 5l-7 7 7 7"/>'),
+ more:ic('<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'),
+ up:ic('<path d="M12 19V5M6 11l6-6 6 6"/>',20),
+ down:ic('<path d="M12 5v14M6 13l6 6 6-6"/>',20),
+ pen:ic('<path d="M4 20l4-1L19 8l-3-3L5 16z"/>',20),
+ trash:ic('<path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7"/>',20),
+ copy:ic('<rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A1.5 1.5 0 016.5 5H15"/>',20),
+ move:ic('<path d="M4 7.5A1.5 1.5 0 015.5 6H10l2 2.5h6.5A1.5 1.5 0 0120 10v7.5a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5z"/>',20),
+ link:ic('<path d="M14 5h5v5M19 5l-8 8M11 6H6.5A1.5 1.5 0 005 7.5v10A1.5 1.5 0 006.5 19h10a1.5 1.5 0 001.5-1.5V13"/>',18),
+ check:ic('<path d="M5 12.5l4.5 4.5L19 7.5"/>',20),
+ pot:'<svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M7 15h18v6a5 5 0 01-5 5h-8a5 5 0 01-5-5z" fill="#FFFDF8"/><path d="M4 15h24" stroke="#FFFDF8" stroke-width="2.6" stroke-linecap="round"/><path d="M12 10c-1.6-1.6 1.6-2.6 0-4.4M17 10c-1.6-1.6 1.6-2.6 0-4.4M22 10c-1.6-1.6 1.6-2.6 0-4.4" stroke="#FFE08A" stroke-width="2.2" stroke-linecap="round"/></svg>'
+};
+
+/* ---------- Step text ---------- */
+function fmt(t){
+  return esc(t).replace(/\*\*([^*]+?)\*\*/g,function(_,b){
+    var c=/°\s?[FC]\b|degrees/i.test(b)?'tp':(/\b(sec|secs|seconds?|min|mins|minutes?|hr|hrs|hours?|days?|overnight)\b/i.test(b)?'tm':'q');
+    return '<b class="'+c+'">'+b+'</b>';
+  }).replace(/\n/g,'<br>');
+}
+function plain(t){return String(t).replace(/\*\*/g,'')}
+function stepCount(r){return r.items.filter(function(i){return i.t==='s'}).length}
+
+/* ---------- Views ---------- */
+function render(keepScroll){
+  var a=$('#app');
+  if(ui.view==='recipe'&&rec(ui.rid))a.innerHTML=vRecipe();
+  else if(ui.view==='edit'&&ui.draft){a.innerHTML=vEdit();drawItems();grow()}
+  else{ui.view='tabs';a.innerHTML=vTabs();if(ui.tab!=='organize')drawList()}
+  if(!keepScroll)window.scrollTo(0,0);
+}
+function tabsBar(){
+  function t(id,label,icon){return '<button class="tab'+(ui.tab===id?' on':'')+'" data-act="tab" data-id="'+id+'">'+icon+'<span>'+label+'</span></button>'}
+  return '<nav class="tabs" aria-label="Main">'+t('recipes','Recipes',I.book)+t('favorites','Favorites',I.star)+t('organize','Organize',I.sliders)+'</nav>';
+}
+function vTabs(){
+  if(ui.tab==='organize')return vOrganize()+tabsBar();
+  var fav=ui.tab==='favorites', h='';
+  h+='<div class="fade"><div class="head"><div><div class="eyebrow">'+(fav?'Made on repeat':plural(S.recipes.length,'recipe'))+'</div><h1 class="big">'+(fav?'Favorites':'Cookbook')+'</h1></div><div class="mark">'+I.pot+'</div></div>';
+  if(!fav){
+    h+='<div class="search">'+I.search+'<input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Search title or ingredient" aria-label="Search recipes" value="'+esc(ui.q)+'"><button class="clear" data-act="clearq" aria-label="Clear search" '+(ui.q?'':'hidden')+'>'+I.x+'</button></div>';
+    h+='<div class="chips" id="chips"></div>';
+  }
+  h+='<div id="list"></div></div>';
+  h+='<button class="btn pri fab" data-act="new">'+I.plus+'Add recipe</button>';
+  return h+tabsBar();
+}
+function rowHtml(r,snip){
+  var m=[];if(r.yield)m.push(esc(r.yield));if(r.cook)m.push(esc(r.cook));if(!m.length)m.push(plural(stepCount(r),'step'));
+  return '<div class="row"><button class="main" data-act="open" data-id="'+r.id+'"><div class="t">'+esc(r.title)+(r.review?'<span class="tag">Review</span>':'')+'</div><div class="m">'+(snip||m.join(' · '))+'</div></button>'+
+    '<button class="ib star'+(r.favorite?' on':'')+'" data-act="fav" data-id="'+r.id+'" aria-label="'+(r.favorite?'Remove from favorites':'Add to favorites')+'" aria-pressed="'+r.favorite+'">'+I.star+'</button></div>';
+}
+function match(r,q){
+  if(r.title.toLowerCase().indexOf(q)>=0)return '';
+  var pools=r.items.map(function(i){return plain(i.x)}).concat([r.notes,r.yield]);
+  for(var k=0;k<pools.length;k++){var p=pools[k],at=p.toLowerCase().indexOf(q);
+    if(at>=0){var s=Math.max(0,at-28),e=Math.min(p.length,at+q.length+36);
+      return (s>0?'…':'')+esc(p.slice(s,at))+'<b>'+esc(p.slice(at,at+q.length))+'</b>'+esc(p.slice(at+q.length,e))+(e<p.length?'…':'')}}
+  return null;
+}
+function drawList(){
+  var el=$('#list');if(!el)return;var h='', q=ui.q.trim().toLowerCase(), fav=ui.tab==='favorites';
+  var ch=$('#chips');
+  if(ch){ch.innerHTML='<button class="chip'+(ui.filter==='all'?' on':'')+'" data-act="filter" data-id="all">All</button>'+S.sections.map(function(s){return '<button class="chip'+(ui.filter===s.id?' on':'')+'" data-act="filter" data-id="'+s.id+'">'+esc(s.name)+'</button>'}).join('');ch.hidden=!!q}
+  if(fav){
+    var f=S.recipes.filter(function(r){return r.favorite}).sort(function(a,b){return a.title.localeCompare(b.title)});
+    h=f.length?'<div class="card">'+f.map(function(r){return rowHtml(r)}).join('')+'</div>':'<div class="empty"><b>Nothing starred yet</b>Star the recipes you make most.<br>They will wait for you here.</div>';
+  }else if(q){
+    var hits=[];S.recipes.forEach(function(r){var m=match(r,q);if(m!==null)hits.push([r,m])});
+    hits.sort(function(a,b){return (a[1]===''?0:1)-(b[1]===''?0:1)||a[0].title.localeCompare(b[0].title)});
+    h='<div class="sec-h"><span class="eyebrow">Results</span><span>'+hits.length+'</span></div>'+(hits.length?'<div class="card">'+hits.map(function(x){return rowHtml(x[0],x[1])}).join('')+'</div>':'<div class="empty"><b>No match</b>Nothing has "'+esc(ui.q.trim())+'" in its title or steps.</div>');
+  }else{
+    if(ui.filter!=='all'&&!sec(ui.filter))ui.filter='all';
+    S.sections.forEach(function(s){
+      if(ui.filter!=='all'&&ui.filter!==s.id)return;
+      var rs=inSec(s.id);
+      h+='<div class="sec-h"><span class="eyebrow">'+esc(s.name)+'</span><span>'+rs.length+'</span></div>';
+      h+=rs.length?'<div class="card">'+rs.map(function(r){return rowHtml(r)}).join('')+'</div>'
+        :'<div class="card empty"><b>'+(s.creami?'No pints yet':'Nothing here yet')+'</b>'+(s.creami?'Your Notion pages had no CREAMi recipes.':'This section is empty.')+'<br><button class="btn ton" data-act="new" data-id="'+s.id+'">'+I.plus+'Add to '+esc(s.name)+'</button></div>';
+    });
+  }
+  el.innerHTML=h;
+}
+function vRecipe(){
+  var r=rec(ui.rid),s=sec(r.sectionId),n=0,any=false,h='<div class="rv fade">';
+  h+='<div class="eyebrow">'+esc(s?s.name:'')+'</div><h1 class="rt">'+esc(r.title)+'</h1>';
+  var p='';if(r.yield)p+='<div class="pill"><small>Makes</small>'+esc(r.yield)+'</div>';if(r.prep)p+='<div class="pill"><small>Prep</small>'+esc(r.prep)+'</div>';if(r.cook)p+='<div class="pill"><small>Cook</small>'+esc(r.cook)+'</div>';
+  if(p)h+='<div class="pillrow">'+p+'</div>';
+  if(r.review)h+='<div class="review"><div class="eyebrow">Review before cooking</div>'+esc(r.review)+'</div>';
+  r.items.forEach(function(i){if(ui.ticks[i.id])any=true});
+  h+='<div class="hint"><span>Tap a step to check it off.</span>'+(any?'<button data-act="untick">Start over</button>':'')+'</div><ol class="steps">';
+  r.items.forEach(function(i){
+    if(i.t==='h')h+='<li class="part">'+esc(i.x)+'</li>';
+    else{n++;var d=!!ui.ticks[i.id];h+='<li class="step'+(d?' done':'')+'" data-act="tick" data-id="'+i.id+'" role="button" aria-pressed="'+d+'"><span class="num">'+(d?I.check:n)+'</span><div class="tx">'+fmt(i.x)+'</div></li>'}
+  });
+  h+='</ol>';
+  if(!n)h+='<div class="empty"><b>No steps yet</b>This recipe is waiting for its first step.</div>';
+  else h+='<div class="legend"><span><b class="q">amount</b></span><span><b class="tp">°F</b> temperature</span><span><b class="tm">time</b></span></div>';
+  if(r.notes)h+='<div class="card notes"><div class="eyebrow">Notes</div>'+esc(r.notes)+'</div>';
+  if(/^https:\/\//.test(r.sourceUrl))h+='<a class="src" href="'+esc(r.sourceUrl)+'" target="_blank" rel="noopener">'+I.link+'Imported from Notion</a>';
+  h+='</div><nav class="bar"><button class="ib" data-act="home" aria-label="Back to recipes">'+I.back+'</button><button class="ib star'+(r.favorite?' on':'')+'" data-act="fav" data-id="'+r.id+'" aria-label="'+(r.favorite?'Remove from favorites':'Add to favorites')+'" aria-pressed="'+r.favorite+'">'+I.star+'</button><button class="btn pri" data-act="edit">'+I.pen+'Edit</button><button class="ib" data-act="more" aria-label="More actions">'+I.more+'</button></nav>';
+  return h;
+}
+function vEdit(){
+  var d=ui.draft,h='<div class="ed fade"><div class="eyebrow">'+(d.isNew?'New recipe':'Editing')+'</div><h1 class="big" style="font-size:30px">'+(d.isNew?'Add a recipe':'Edit recipe')+'</h1>';
+  h+='<label><span class="eyebrow">Title</span><input class="in" id="e-title" maxlength="140" placeholder="Lemon chicken bowls" value="'+esc(d.title)+'"></label>';
+  h+='<label><span class="eyebrow">Section</span><select class="in" id="e-sec">'+S.sections.map(function(s){return '<option value="'+s.id+'"'+(s.id===d.sectionId?' selected':'')+'>'+esc(s.name)+'</option>'}).join('')+'</select></label>';
+  h+='<div class="g3"><label><span class="eyebrow">Makes</span><input class="in" id="e-yield" placeholder="2 bowls" value="'+esc(d.yield)+'"></label><label><span class="eyebrow">Prep</span><input class="in" id="e-prep" placeholder="10 min" value="'+esc(d.prep)+'"></label><label><span class="eyebrow">Cook</span><input class="in" id="e-cook" placeholder="20 min" value="'+esc(d.cook)+'"></label></div>';
+  h+='<div class="eyebrow" style="margin:24px 4px 0">Steps</div><p class="sub">Write the amount inside the step that uses it. Select it and tap B to highlight it.</p><div id="e-items"></div>';
+  h+='<div class="addrow"><button class="btn ton" data-act="e-add" data-id="s">'+I.plus+'Step</button><button class="btn ghost" data-act="e-add" data-id="h">'+I.plus+'Part heading</button></div>';
+  h+='<label><span class="eyebrow">Notes</span><textarea class="in" id="e-notes" rows="2" placeholder="Substitutions, troubleshooting">'+esc(d.notes)+'</textarea></label>';
+  h+='<label><span class="eyebrow">Review note</span><textarea class="in" id="e-review" rows="2" placeholder="Anything to double-check. Clear it once settled.">'+esc(d.review)+'</textarea></label>';
+  h+='</div><nav class="bar"><button class="btn ghost" data-act="e-cancel">Cancel</button><button class="btn pri" data-act="e-save">Save recipe</button></nav>';
+  return h;
+}
+function drawItems(){
+  var d=ui.draft,n=0,last=d.items.length-1;
+  $('#e-items').innerHTML=d.items.map(function(i,k){
+    var tools='<button class="ib" data-act="e-up" data-i="'+k+'" aria-label="Move up"'+(k===0?' disabled':'')+'>'+I.up+'</button><button class="ib" data-act="e-down" data-i="'+k+'" aria-label="Move down"'+(k===last?' disabled':'')+'>'+I.down+'</button><button class="ib" data-act="e-del" data-i="'+k+'" aria-label="Remove">'+I.trash+'</button>';
+    if(i.t==='h')return '<div class="erow h"><div class="top"><div class="lab eyebrow" style="color:var(--green)">Part</div>'+tools+'</div><input class="in e-x" data-i="'+k+'" maxlength="80" placeholder="Preparing the Base" aria-label="Part heading" value="'+esc(i.x)+'"></div>';
+    n++;return '<div class="erow"><div class="top"><div class="lab"><span class="num">'+n+'</span></div><button class="ib bold" data-act="e-bold" data-i="'+k+'" aria-label="Highlight selected text">B</button>'+tools+'</div><textarea class="in e-x" data-i="'+k+'" rows="2" aria-label="Step '+n+'" placeholder="Whisk **2 tbsp Greek yogurt** and **1 tsp lemon juice**.">'+esc(i.x)+'</textarea></div>';
+  }).join('')||'<div class="empty" style="padding:14px">No steps yet.</div>';
+}
+function grow(){$$('textarea.in').forEach(function(t){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'})}
+function readDraft(){
+  var d=ui.draft;if(!d||!$('#e-title'))return;
+  d.title=$('#e-title').value;d.sectionId=$('#e-sec').value;d.yield=$('#e-yield').value;d.prep=$('#e-prep').value;d.cook=$('#e-cook').value;d.notes=$('#e-notes').value;d.review=$('#e-review').value;
+  $$('.e-x').forEach(function(el){var i=d.items[+el.dataset.i];if(i)i.x=el.value});
+}
+function snapshot(d){return JSON.stringify([d.title,d.sectionId,d.yield,d.prep,d.cook,d.notes,d.review,d.items.map(function(i){return [i.t,i.x]})])}
+function startEdit(r,sectionId){
+  var d;
+  if(r)d={isNew:false,id:r.id,title:r.title,sectionId:r.sectionId,yield:r.yield,prep:r.prep,cook:r.cook,notes:r.notes,review:r.review,items:r.items.map(function(i){return {id:i.id,t:i.t,x:i.x}})};
+  else{
+    var s=sec(sectionId)||(ui.filter!=='all'&&sec(ui.filter))||S.sections[0];
+    d={isNew:true,id:uid(),title:'',sectionId:s.id,yield:'',prep:'',cook:'',notes:'',review:'',items:[]};
+    if(s.creami)CREAMI_PARTS.forEach(function(p){d.items.push({id:uid('i'),t:'h',x:p});d.items.push({id:uid('i'),t:'s',x:''})});
+    else d.items.push({id:uid('i'),t:'s',x:''});
+  }
+  ui.draft=d;ui.orig=snapshot(d);ui.view='edit';render();
+}
+function saveDraft(){
+  readDraft();var d=ui.draft,title=d.title.trim();
+  if(!title){toast('Give the recipe a title');$('#e-title').focus();return}
+  var items=d.items.map(function(i){return {id:i.id,t:i.t,x:i.x.trim()}}).filter(function(i){return i.x});
+  /* drop a part heading that ends up with no steps under it */
+  items=items.filter(function(i,k){return i.t==='s'||(items[k+1]&&items[k+1].t==='s')});
+  var r=rec(d.id);
+  if(!r){r={id:d.id,favorite:false,sourceUrl:'',sourceKey:'',createdAt:Date.now()};S.recipes.push(r)}
+  r.title=title;r.sectionId=sec(d.sectionId)?d.sectionId:S.sections[0].id;r.yield=d.yield.trim();r.prep=d.prep.trim();r.cook=d.cook.trim();r.notes=d.notes.trim();r.review=d.review.trim();r.items=items;r.updatedAt=Date.now();
+  save();ui.draft=null;ui.rid=r.id;ui.view='recipe';render();toast('Saved');
+}
+function vOrganize(){
+  var h='<div class="fade"><div class="head"><div><div class="eyebrow">Sections and backup</div><h1 class="big">Organize</h1></div></div>';
+  h+='<div class="sec-h"><span class="eyebrow">Sections</span><span>'+S.sections.length+'</span></div><div class="card">';
+  S.sections.forEach(function(s,k){var c=inSec(s.id).length;
+    h+='<div class="orow"><div class="main"><div class="t">'+esc(s.name)+'</div><div class="m">'+plural(c,'recipe')+'</div></div>'+
+    '<button class="ib" data-act="s-up" data-id="'+s.id+'" aria-label="Move '+esc(s.name)+' up"'+(k===0?' disabled':'')+'>'+I.up+'</button><button class="ib" data-act="s-down" data-id="'+s.id+'" aria-label="Move '+esc(s.name)+' down"'+(k===S.sections.length-1?' disabled':'')+'>'+I.down+'</button>'+
+    '<button class="ib" data-act="s-rename" data-id="'+s.id+'" aria-label="Rename '+esc(s.name)+'">'+I.pen+'</button><button class="ib" data-act="s-del" data-id="'+s.id+'" aria-label="Delete '+esc(s.name)+'">'+I.trash+'</button></div>'});
+  h+='</div><button class="btn ton full" style="margin-top:12px" data-act="s-add">'+I.plus+'Add section</button>';
+  var favs=S.recipes.filter(function(r){return r.favorite}).length;
+  h+='<div class="sec-h"><span class="eyebrow">Backup</span></div><div class="card pad"><p>'+(saveOk?'Everything saves on this device as you go.':'This browser is not saving your changes. Export a backup before you close the app.')+(cloudOk?' It also syncs to your Claude account.':'')+' A backup file holds '+plural(S.sections.length,'section')+', '+plural(S.recipes.length,'recipe')+', and '+plural(favs,'favorite')+'.</p><button class="btn ton full" data-act="export">Export backup</button><button class="btn ghost full" data-act="restore">Restore from backup</button></div>';
+  var n=S.recipes.filter(function(r){return r.sourceKey}).length;
+  h+='<div class="sec-h"><span class="eyebrow">Notion</span></div><div class="card pad"><p>'+plural(n,'recipe')+' here came from your Cooking page. Importing again keeps every copy you have edited and only brings back ones you deleted.</p><button class="btn ghost full" data-act="reimport">Import from Notion again</button></div></div>';
+  return h;
+}
+
+/* ---------- Sheets and toast ---------- */
+function sheet(html){$('#sheet').innerHTML='<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>'+html+'</div></div>'}
+function closeSheet(){$('#sheet').innerHTML=''}
+var toastT;
+function toast(m){var t=$('#toast');t.innerHTML='<div class="toast" role="status">'+esc(m)+'</div>';clearTimeout(toastT);toastT=setTimeout(function(){t.innerHTML=''},2400)}
+function backupData(){return JSON.stringify({app:'cookbook',v:1,exportedAt:new Date().toISOString(),sections:S.sections,recipes:S.recipes,imported:S.imported},null,2)}
+var pending=null;
+function tryRestore(text){
+  var s;try{s=JSON.parse(text)}catch(e){toast('That is not a backup file');return}
+  if(!valid(s)){toast('That is not a cookbook backup');return}
+  s=normalize({sections:s.sections,recipes:s.recipes,imported:s.imported});pending=s;
+  var f=s.recipes.filter(function(r){return r.favorite}).length;
+  sheet('<h2>Replace this cookbook?</h2><p>The backup has '+plural(s.sections.length,'section')+', '+plural(s.recipes.length,'recipe')+', and '+plural(f,'favorite')+'. It replaces everything here now.</p><button class="btn dan full" data-act="restore-go">Replace with backup</button><button class="btn ghost full" data-act="close">Keep what I have</button>');
+}
+var inFrame=(function(){try{return window.self!==window.top}catch(e){return true}})();
+function downloadFile(name,data){
+  var done=function(){toast('Backup saved');closeSheet()};
+  var fallback=function(){
+    if(inFrame){toast('Saving a file is blocked here. Use Copy text.');return}
+    try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();done()}catch(e){toast('Could not save. Use Copy text.')}
+  };
+  try{
+    if(window.claude&&claude.use){
+      Promise.race([claude.use('downloads'),new Promise(function(r){setTimeout(function(){r(null)},1500)})]).then(function(d){
+        if(!d)return fallback();return d.save({filename:name,data:data}).then(done,function(){toast('Not saved. Use Copy text.')});
+      },fallback);return;
+    }
+  }catch(e){}
+  fallback();
+}
+
+/* ---------- Optional sync inside Claude (never required) ---------- */
+var cloudRef=null,cloudOk=false,cloudT;
+function cloudPush(){
+  if(!cloudRef)return;clearTimeout(cloudT);
+  cloudT=setTimeout(function(){try{cloudRef.set({json:JSON.stringify(S),updatedAt:S.updatedAt||0}).then(function(){cloudOk=true},function(){})}catch(e){}},900);
+}
+function cloudInit(){
+  try{
+    if(!window.claude||!claude.use)return;
+    Promise.all([claude.use('db'),claude.use('user')]).then(function(a){
+      if(!a[0]||!a[1])return;
+      return a[1].id().then(function(id){
+        if(!id)return;var ref=a[0].doc('data/users/'+id+'/cookbook');
+        return ref.get().then(function(snap){
+          cloudRef=ref;var cached=!!(snap.metadata&&snap.metadata.fromCache),d=snap.exists?snap.data():null;
+          if(d&&d.json&&(d.updatedAt||0)>(S.updatedAt||0)){
+            var s=JSON.parse(d.json);
+            if(valid(s)){S=normalize(s);S.updatedAt=d.updatedAt;localWrite();cloudOk=true;if(ui.view!=='edit'){render(true);toast('Synced your latest changes')}}
+          }else if(!cached&&(S.updatedAt||0)>((d&&d.updatedAt)||0))cloudPush();
+          else if(d)cloudOk=true;
+        });
+      });
+    }).catch(function(){});
+  }catch(e){}
+}
+
+/* ---------- Screen stays awake while a recipe is open ---------- */
+var wake=null;
+function wakeOn(){try{if(navigator.wakeLock&&!wake)navigator.wakeLock.request('screen').then(function(w){wake=w;w.addEventListener('release',function(){wake=null})},function(){})}catch(e){}}
+function wakeOff(){try{if(wake){wake.release();wake=null}}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&ui.view==='recipe')wakeOn()});
+
+/* ---------- Actions ---------- */
+function goHome(){wakeOff();ui.view='tabs';ui.ticks={};render()}
+var A={
+  tab:function(id){ui.tab=id;render()},
+  filter:function(id){ui.filter=id;drawList()},
+  clearq:function(){ui.q='';render()},
+  open:function(id){ui.rid=id;ui.ticks={};ui.view='recipe';render();wakeOn()},
+  home:goHome,
+  fav:function(id){var r=rec(id);if(!r)return;r.favorite=!r.favorite;save();if(ui.view==='recipe')render(true);else drawList();toast(r.favorite?'Added to favorites':'Removed from favorites')},
+  tick:function(id){ui.ticks[id]=!ui.ticks[id];render(true)},
+  untick:function(){ui.ticks={};render(true)},
+  'new':function(id){startEdit(null,id)},
+  edit:function(){wakeOff();startEdit(rec(ui.rid))},
+  more:function(){var r=rec(ui.rid);sheet('<h2>'+esc(r.title)+'</h2><button class="opt" data-act="dup">'+I.copy+'Duplicate as a variant</button><button class="opt" data-act="move">'+I.move+'Move to another section</button><button class="opt dan" data-act="del">'+I.trash+'Delete recipe</button><button class="btn ghost full" data-act="close">Close</button>')},
+  dup:function(){var r=rec(ui.rid),c=JSON.parse(JSON.stringify(r));c.id=uid();c.title=r.title+' (variant)';c.favorite=false;c.sourceKey='';c.createdAt=c.updatedAt=Date.now();c.items.forEach(function(i){i.id=uid('i')});S.recipes.push(c);save();closeSheet();ui.rid=c.id;ui.ticks={};render();toast('Duplicated. This is the copy.')},
+  move:function(){var r=rec(ui.rid);sheet('<h2>Move to</h2><p>'+esc(r.title)+'</p>'+S.sections.map(function(s){return '<button class="opt'+(s.id===r.sectionId?' on':'')+'" data-act="move-go" data-id="'+s.id+'">'+(s.id===r.sectionId?I.check:I.move)+esc(s.name)+'</button>'}).join('')+'<button class="btn ghost full" data-act="close">Cancel</button>')},
+  'move-go':function(id){var r=rec(ui.rid),s=sec(id);if(!r||!s)return;r.sectionId=id;r.updatedAt=Date.now();save();closeSheet();render(true);toast('Moved to '+s.name)},
+  del:function(){var r=rec(ui.rid);sheet('<h2>Delete this recipe?</h2><p>"'+esc(r.title)+'" will be removed from this cookbook. This cannot be undone here.</p><button class="btn dan full" data-act="del-go">Delete recipe</button><button class="btn ghost full" data-act="close">Keep it</button>')},
+  'del-go':function(){S.recipes=S.recipes.filter(function(r){return r.id!==ui.rid});save();closeSheet();goHome();toast('Recipe deleted')},
+  close:closeSheet,
+  scrim:function(id,el,ev){if(ev.target===el)closeSheet()},
+  'e-add':function(t){readDraft();ui.draft.items.push({id:uid('i'),t:t,x:''});drawItems();grow();var x=$$('.e-x');x[x.length-1].focus()},
+  'e-up':function(_,el){readDraft();var k=+el.dataset.i,a=ui.draft.items;if(k>0){a.splice(k-1,0,a.splice(k,1)[0]);drawItems();grow()}},
+  'e-down':function(_,el){readDraft();var k=+el.dataset.i,a=ui.draft.items;if(k<a.length-1){a.splice(k+1,0,a.splice(k,1)[0]);drawItems();grow()}},
+  'e-del':function(_,el){readDraft();ui.draft.items.splice(+el.dataset.i,1);drawItems();grow()},
+  'e-bold':function(_,el){var t=$('textarea.e-x[data-i="'+el.dataset.i+'"]');if(!t)return;var a=t.selectionStart,b=t.selectionEnd,v=t.value;
+    if(a===b){toast('Select the amount first, then tap B');t.focus();return}
+    t.value=v.slice(0,a)+'**'+v.slice(a,b)+'**'+v.slice(b);t.focus();t.setSelectionRange(b+4,b+4);grow()},
+  'e-cancel':function(){readDraft();if(snapshot(ui.draft)!==ui.orig){sheet('<h2>Discard your changes?</h2><p>Your edits to this recipe have not been saved.</p><button class="btn dan full" data-act="e-discard">Discard changes</button><button class="btn ghost full" data-act="close">Keep editing</button>')}else A['e-discard']()},
+  'e-discard':function(){closeSheet();var d=ui.draft;ui.draft=null;if(d&&!d.isNew&&rec(d.id)){ui.rid=d.id;ui.view='recipe'}else ui.view='tabs';render()},
+  'e-save':saveDraft,
+  's-up':function(id){var k=S.sections.indexOf(sec(id));if(k>0){S.sections.splice(k-1,0,S.sections.splice(k,1)[0]);save();render(true)}},
+  's-down':function(id){var k=S.sections.indexOf(sec(id));if(k>=0&&k<S.sections.length-1){S.sections.splice(k+1,0,S.sections.splice(k,1)[0]);save();render(true)}},
+  's-add':function(){sheet('<h2>New section</h2><input class="in" id="s-name" maxlength="40" placeholder="Coffee" aria-label="Section name"><button class="btn pri full" data-act="s-add-go">Add section</button><button class="btn ghost full" data-act="close">Cancel</button>');$('#s-name').focus()},
+  's-add-go':function(){var n=$('#s-name').value.trim();if(!n){toast('Give the section a name');return}S.sections.push({id:uid('sec'),name:n});save();closeSheet();render(true);toast('Added '+n)},
+  's-rename':function(id){var s=sec(id);sheet('<h2>Rename section</h2><input class="in" id="s-name" maxlength="40" aria-label="Section name" value="'+esc(s.name)+'"><button class="btn pri full" data-act="s-rename-go" data-id="'+id+'">Save name</button><button class="btn ghost full" data-act="close">Cancel</button>');$('#s-name').focus()},
+  's-rename-go':function(id){var n=$('#s-name').value.trim();if(!n){toast('Give the section a name');return}sec(id).name=n;save();closeSheet();render(true);toast('Renamed to '+n)},
+  's-del':function(id){var s=sec(id),c=inSec(id).length;
+    if(S.sections.length<2){toast('A cookbook needs at least one section');return}
+    if(!c){sheet('<h2>Delete "'+esc(s.name)+'"?</h2><p>This section is empty, so no recipes are affected.</p><button class="btn dan full" data-act="s-del-go" data-id="'+id+'">Delete section</button><button class="btn ghost full" data-act="close">Keep it</button>');return}
+    sheet('<h2>Move '+plural(c,'recipe')+' first</h2><p>"'+esc(s.name)+'" still has recipes. Choose where they go before the section is deleted.</p><div id="s-targets">'+S.sections.filter(function(x){return x.id!==id}).map(function(x){return '<button class="opt" data-act="s-pick" data-id="'+x.id+'">'+I.move+esc(x.name)+'</button>'}).join('')+'</div><button class="btn dan full" id="s-del-btn" data-act="s-del-go" data-id="'+id+'" disabled style="opacity:.4">Choose a section above</button><button class="btn ghost full" data-act="close">Cancel</button>')},
+  's-pick':function(id,el){$$('#s-targets .opt').forEach(function(o){o.classList.remove('on')});el.classList.add('on');var b=$('#s-del-btn');b.disabled=false;b.style.opacity='1';b.dataset.to=id;b.textContent='Move to '+sec(id).name+' and delete'},
+  's-del-go':function(id,el){var c=inSec(id),to=el.dataset.to;
+    if(c.length){if(!sec(to)||to===id)return;S.recipes.forEach(function(r){if(r.sectionId===id){r.sectionId=to;r.updatedAt=Date.now()}})}
+    var name=sec(id).name;S.sections=S.sections.filter(function(x){return x.id!==id});if(ui.filter===id)ui.filter='all';save();closeSheet();render(true);toast(c.length?'Moved '+plural(c.length,'recipe')+' and deleted '+name:'Deleted '+name)},
+  'export':function(){var f=S.recipes.filter(function(r){return r.favorite}).length;sheet('<h2>Export backup</h2><p>'+plural(S.sections.length,'section')+', '+plural(S.recipes.length,'recipe')+', '+plural(f,'favorite')+', in one JSON file.</p><button class="btn pri full" data-act="export-file">Save file</button><button class="btn ghost full" data-act="export-copy">Copy text</button><button class="btn ghost full" data-act="close">Close</button>')},
+  'export-file':function(){downloadFile('cookbook-backup-'+new Date().toISOString().slice(0,10)+'.json',backupData())},
+  'export-copy':function(){var d=backupData();try{navigator.clipboard.writeText(d).then(function(){toast('Backup copied');closeSheet()},function(){showCopy(d)})}catch(e){showCopy(d)}},
+  restore:function(){sheet('<h2>Restore from backup</h2><p>Pick a backup file, or paste the backup text.</p><input type="file" id="r-file" accept=".json,application/json,text/plain" hidden><button class="btn ton full" data-act="restore-pick">Choose backup file</button><textarea class="in" id="r-text" rows="4" style="margin-top:12px;overflow:auto" placeholder="Or paste backup text here" aria-label="Backup text"></textarea><button class="btn ghost full" data-act="restore-paste">Use pasted text</button><button class="btn ghost full" data-act="close">Cancel</button>');
+    $('#r-file').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;var fr=new FileReader();fr.onload=function(){tryRestore(String(fr.result))};fr.readAsText(f)})},
+  'restore-pick':function(){$('#r-file').click()},
+  'restore-paste':function(){var t=$('#r-text').value.trim();if(!t){toast('Paste the backup text first');return}tryRestore(t)},
+  'restore-go':function(){if(!pending)return;S=pending;pending=null;ui.filter='all';save();closeSheet();render();toast('Backup restored')},
+  reimport:function(){var r=mergeSeeds(true);if(r.added)save();render(true);toast('Kept '+plural(r.kept,'copy').replace('copys','copies')+' as edited. Added '+r.added+'.')}
+};
+function showCopy(d){sheet('<h2>Copy your backup</h2><p>Select all of this text and copy it somewhere safe.</p><textarea class="in" rows="8" style="overflow:auto" readonly aria-label="Backup text">'+esc(d)+'</textarea><button class="btn ghost full" data-act="close">Done</button>')}
+document.addEventListener('click',function(ev){
+  var el=ev.target.closest('[data-act]');if(!el||el.disabled)return;
+  var f=A[el.dataset.act];if(f)f(el.dataset.id,el,ev);
+});
+document.addEventListener('pointerdown',function(ev){if(ev.target.closest('[data-act="e-bold"]'))ev.preventDefault()});
+document.addEventListener('mousedown',function(ev){if(ev.target.closest('[data-act="e-bold"]'))ev.preventDefault()});
+document.addEventListener('input',function(ev){
+  var t=ev.target;
+  if(t.id==='q'){ui.q=t.value;var c=$('.search .clear');if(c)c.hidden=!ui.q;drawList()}
+  else if(t.tagName==='TEXTAREA'&&t.classList.contains('in')&&!t.readOnly&&t.id!=='r-text'){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
+});
+document.addEventListener('keydown',function(ev){
+  if(ev.key==='Escape'&&$('#sheet').innerHTML)closeSheet();
+  if(ev.key==='Enter'&&ev.target.id==='s-name'){var b=$('.sheet .btn.pri');if(b)b.click()}
+});
+boot();render();cloudInit();
+if('serviceWorker' in navigator&&!inFrame&&/^https?:$/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}
+</script>
+</body>
+</html>
